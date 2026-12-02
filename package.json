@@ -41,7 +41,7 @@
     },
     "@salesforce/mrt-utilities": {
       ".": "0.2.2",
-      "http-proxy-middleware": "3.0.10",
+      "http-proxy-middleware": "3.0.11",
       "qs": "6.17.1"
     },
     "@salesforce/pwa-kit-dev": {
@@ -94,7 +94,8 @@
       "deepmerge": "4.1.1"
     },
     "qs": "6.17.1",
-    "zod@>=4.0.0 <4.6.6": "4.6.7"
+    "zod@>=4.0.0 <4.6.6": "4.6.7",
+    "ws@7": "7.5.14"
   },
   "scripts": {
     "lint": "pwa-kit-dev lint \"**/*.{js,jsx}\"",
