@@ -165,7 +165,11 @@ const useSearchRedirect = ({query, searchResult, isPreviousData, isLoading, isSe
         }
     }, [decision])
 
-    return {isResolving: !!decision && settled !== decision}
+    const isResolving = !!decision && settled !== decision
+    // Keep same-keyword results visible during refinement, sorting and pagination
+    const waitingForKeyword =
+        isSearch && (isLoading || (isPreviousData && searchResult?.query !== query))
+    return {isResolving, isPending: waitingForKeyword || isResolving}
 }
 
 export default useSearchRedirect

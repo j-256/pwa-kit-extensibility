@@ -27,7 +27,6 @@ import {
     Select,
     Heading,
     Text,
-    Spinner,
     FormControl,
     Stack,
     useDisclosure,
@@ -99,6 +98,7 @@ import {getConfig} from '@salesforce/pwa-kit-runtime/utils/ssr-config'
 import useNavigation from '@salesforce/retail-react-app/app/hooks/use-navigation'
 import LoadingSpinner from '@salesforce/retail-react-app/app/components/loading-spinner'
 import {useWishList} from '@salesforce/retail-react-app/app/hooks/use-wish-list'
+import PageSkeleton from '../../components/page-skeleton'
 import useSearchRedirect from '../../hooks/use-search-redirect'
 import {isHydrated} from '@salesforce/retail-react-app/app/utils/utils'
 
@@ -188,7 +188,7 @@ const ProductList = (props) => {
         }
     )
 
-    const {isResolving: isResolvingRedirect} = useSearchRedirect({
+    const {isPending: isSearchPending} = useSearchRedirect({
         query: searchQuery,
         searchResult: productSearchResult,
         isPreviousData,
@@ -242,8 +242,7 @@ const ProductList = (props) => {
 
     /**************** Render Variables ****************/
     const basePath = `${location.pathname}${location.search}`
-    const showNoResults =
-        !isLoading && !isResolvingRedirect && productSearchResult && !productSearchResult?.hits
+    const showNoResults = !isLoading && productSearchResult && !productSearchResult.hits?.length
     const {total, sortingOptions} = productSearchResult || {}
     const selectedSortingOptionLabel =
         sortingOptions?.find(
@@ -426,7 +425,7 @@ const ProductList = (props) => {
 
     /**************** Einstein ****************/
     useEffect(() => {
-        if (productSearchResult && !isResolvingRedirect && !isPreviousData) {
+        if (productSearchResult && !isSearchPending && !isPreviousData) {
             if (isSearch) {
                 try {
                     einstein.sendViewSearch(searchQuery, productSearchResult)
@@ -451,18 +450,21 @@ const ProductList = (props) => {
                 activeData.sendViewCategory(searchParams, category, productSearchResult)
             }
         }
-    }, [productSearchResult, isResolvingRedirect, isPreviousData])
+    }, [productSearchResult, isSearchPending, isPreviousData])
+
+    if (isSearchPending) {
+        return <PageSkeleton data-testid="sf-product-list-page" />
+    }
 
     return (
         <Box
-            aria-busy={isResolvingRedirect}
+            aria-busy={false}
             className="sf-product-list-page"
             data-testid="sf-product-list-page"
             layerStyle="page"
             paddingTop={{base: 6, lg: 8}}
             {...rest}
         >
-            {isResolvingRedirect && <Spinner />}
             <Helmet>
                 <title>{category?.pageTitle ?? searchQuery}</title>
                 <meta name="description" content={category?.pageDescription ?? searchQuery} />
