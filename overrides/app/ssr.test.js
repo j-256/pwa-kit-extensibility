@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-var-requires */
 
+const {OutgoingMessage} = require('http')
 const mockRoutes = {}
 const mockOptions = {}
 jest.mock('@salesforce/pwa-kit-runtime/ssr/server/express', () => ({
@@ -81,6 +82,25 @@ test.each(['/passwordless-login-callback', '/reset-password-callback'])(
 test('retains config-driven private-client support', () => {
     expect(mockOptions.useSLASPrivateClient).toBe(true)
 })
+
+test.each(['server-value', '', undefined])(
+    'uses only the server value for the outbound SLAS proxy header (%p)',
+    (secret) => {
+        const original = process.env.SLAS_PRIVATE_CLIENT_PROXY_SECRET
+        try {
+            if (secret === undefined) delete process.env.SLAS_PRIVATE_CLIENT_PROXY_SECRET
+            else process.env.SLAS_PRIVATE_CLIENT_PROXY_SECRET = secret
+
+            const request = new OutgoingMessage()
+            request.setHeader('x-secret-header', 'caller-value')
+            mockOptions.onSLASPrivateProxyReq(request)
+            expect(request.getHeader('X-Secret-Header')).toBe(secret || undefined)
+        } finally {
+            if (original === undefined) delete process.env.SLAS_PRIVATE_CLIENT_PROXY_SECRET
+            else process.env.SLAS_PRIVATE_CLIENT_PROXY_SECRET = original
+        }
+    }
+)
 
 test('rejects unconfigured registration verification', async () => {
     const res = response()

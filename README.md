@@ -31,6 +31,8 @@ The storefront listens on `http://localhost:3000` by default.
 
 Storefront and site settings live in `config/default.js` and `config/sites.js`. Supply private SLAS client secrets and optional integration keys through environment variables. Never commit those values.
 
+To send an additional `X-Secret-Header` on outbound private-client SLAS proxy requests, set `SLAS_PRIVATE_CLIENT_PROXY_SECRET` in the server environment. The proxy replaces any caller-supplied value and removes the header when the variable is empty or unset.
+
 ### Environment configuration
 
 `npm start` loads local environment variables from git-ignored `.env` files before starting the dev server. Copy `.env.example` and fill in what you need.

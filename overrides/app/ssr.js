@@ -176,6 +176,16 @@ const options = {
     // environment variable as this endpoint will return HTTP 501 if it is not set
     useSLASPrivateClient: config.app?.useSLASPrivateClient ?? false,
 
+    onSLASPrivateProxyReq: (proxyRequest) => {
+        const headerName = 'X-Secret-Header'
+        const secret = process.env.SLAS_PRIVATE_CLIENT_PROXY_SECRET
+        if (secret) {
+            proxyRequest.setHeader(headerName, secret)
+        } else {
+            proxyRequest.removeHeader(headerName)
+        }
+    },
+
     // To extend the SLAS private-client proxy allow-list, supply
     // `slasPrivateClientAllowList`. See the built-in list in pwa-kit-runtime
     // for the entry shape. A startup warning is logged whenever a custom list
