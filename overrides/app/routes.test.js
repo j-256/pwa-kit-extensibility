@@ -10,7 +10,11 @@ beforeEach(() => getConfig.mockReturnValue(config))
 
 test('keeps custom routes ahead of the template and the catch-all last', () => {
     const allRoutes = routes()
-    expect(allRoutes.slice(0, 2).map(({path}) => path)).toEqual(['/test', '/product-search'])
+    expect(allRoutes.slice(0, 3).map(({path}) => path)).toEqual([
+        '/page-viewer/:pageId',
+        '/test',
+        '/product-search'
+    ])
     expect(allRoutes.at(-1).path).toBe('*')
     expect(allRoutes.some(({path}) => path === '/reset-password-landing')).toBe(true)
     expect(allRoutes.some(({path}) => path === '/social-callback')).toBe(true)

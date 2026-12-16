@@ -2,7 +2,11 @@
 build
 coverage
 node_modules
-overrides/app/static/translations/compiled
+.generated/
+worker/main.js
+overrides/app/main.jsx
+overrides/app/static/
+overrides/app/pages/cart/index.jsx
 
 # Local dev env files (see .env.example)
 .env

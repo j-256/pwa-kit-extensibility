@@ -1,0 +1,51 @@
+// SPDX-License-Identifier: BSD-3-Clause
+/** @jest-environment node */
+/* eslint-disable @typescript-eslint/no-var-requires */
+const fs = require('node:fs')
+const path = require('node:path')
+const {cartSource} = require('./prepare-template')
+
+const root = path.resolve(__dirname, '..')
+const manifest = require.resolve('@salesforce/retail-react-app/package.json')
+const template = path.dirname(manifest)
+const read = (dir, name) => fs.readFileSync(path.join(dir, name), 'utf8')
+const cart = 'app/pages/cart/index.jsx'
+const original = read(template, cart)
+const version = require(manifest).version
+
+test('the cart workaround is limited to the reviewed template and quantity handler', () => {
+    const result = cartSource(version, original)
+    expect(result).toBe(read(root, 'overrides/' + cart))
+    expect(result).toContain('resolveChange?.(false)')
+    expect(result).toContain('resolveChange?.(true)')
+    expect(() => cartSource('0.0.0', original)).toThrow(/Review the cart/)
+    expect(() =>
+        cartSource(version, original.replace('debounce(async (quantity, product)', 'changed'))
+    ).toThrow(/Review the cart/)
+})
+
+test('inherits both entries, static files, and the page runtime stylesheet', () => {
+    for (const file of [
+        'worker/main.js',
+        'app/main.jsx',
+        'app/static/manifest.json',
+        'app/static/inline-agent-widget.umd.js'
+    ]) {
+        expect(read(root, file.startsWith('app/') ? 'overrides/' + file : file)).toBe(
+            read(template, file)
+        )
+    }
+    expect(read(root, 'overrides/app/static/pd-design-styles.css')).toContain(
+        '.pd-design__decorator'
+    )
+})
+
+test('includes each template locale and gives local catalogs precedence', () => {
+    for (const file of fs
+        .readdirSync(path.join(template, 'translations'))
+        .filter((name) => name.endsWith('.json'))) {
+        const catalog = 'translations/' + file
+        const source = fs.existsSync(path.join(root, catalog)) ? root : template
+        expect(read(root, '.generated/' + catalog)).toBe(read(source, catalog))
+    }
+})

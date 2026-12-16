@@ -11,10 +11,14 @@ const path = require('path')
 const dotenv = require('dotenv')
 const dotenvExpand = require('dotenv-expand')
 
-// Keys whose .env value must win over an ambient shell export (e.g. a stale
-// PWA_KIT_SLAS_CLIENT_SECRET left in the environment). Every other key only
+// Keys whose .env value must win over an ambient shell export, including stale
+// shopper or notify credentials left in the environment. Every other key only
 // fills in when unset, so an explicit `VAR=x npm start` still overrides the file
-const FORCE_FROM_FILE = new Set(['PWA_KIT_SLAS_CLIENT_SECRET'])
+const FORCE_FROM_FILE = new Set([
+    'PWA_KIT_SLAS_CLIENT_SECRET',
+    'PWA_KIT_NOTIFY_SLAS_CLIENT_ID',
+    'PWA_KIT_NOTIFY_SLAS_CLIENT_SECRET'
+])
 
 // Overlay target used when DEPLOY_TARGET is unset, mirroring getConfig's fallback
 // to config/default.js so the .env overlay lines up with the config that loads

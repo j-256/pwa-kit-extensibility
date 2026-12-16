@@ -17,6 +17,8 @@ import {routes as _routes, getDynamicRoutes} from '@salesforce/retail-react-app/
 const fallback = <PageSkeleton />
 
 // Custom pages
+const Cart = loadable(() => import('./pages/cart'), {fallback})
+const PageViewer = loadable(() => import('./pages/page-viewer'), {fallback})
 const Test = loadable(() => import('./pages/test'), {fallback})
 const ProductList = loadable(() => import('./pages/product-list'), {fallback})
 const ProductSearch = loadable(() => import('./pages/product-search'), {fallback})
@@ -27,13 +29,16 @@ export default () => {
     const config = getConfig()
     const allRoutes = configureRoutes(
         [
+            {path: '/page-viewer/:pageId', component: PageViewer, exact: true},
             {path: '/test', component: Test, exact: true},
             {path: '/product-search', component: ProductSearch, exact: true},
-            ..._routes.map((route) =>
-                route.path === '/search' || route.path === '/category/:categoryId'
-                    ? {...route, component: ProductList}
-                    : route
-            ),
+            ..._routes.map((route) => {
+                if (route.path === '/cart') return {...route, component: Cart}
+                if (route.path === '/search' || route.path === '/category/:categoryId') {
+                    return {...route, component: ProductList}
+                }
+                return route
+            }),
             ...getDynamicRoutes(config)
         ],
         config,

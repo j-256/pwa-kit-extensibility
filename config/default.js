@@ -43,13 +43,16 @@ module.exports = {
             cc_logoUrl: '',
             cc_isOpen: 'false',
             cc_isDevelopment: 'false',
+            cc_enableImageUpload: 'false',
             cc_enableEscalationToAgent: 'false',
             cc_enableDownloadTranscript: 'true',
             cc_overridesUrl: ''
         },
         url: {
             // Keep the default site and locale out of storefront paths
+            site: 'none',
             locale: 'none',
+            showDefaults: false,
             showBasePath: false,
             interpretPlusSignAsSpace: false
         },
@@ -57,8 +60,10 @@ module.exports = {
             tokenLength: validateOtpTokenLength(process.env.OTP_TOKEN_LENGTH),
             passwordless: {
                 enabled: false,
-                mode: 'email',
-                landingPath: '/passwordless-login-landing'
+                mode: 'callback',
+                landingPath: '/passwordless-login-landing',
+                callbackURI:
+                    process.env.PASSWORDLESS_LOGIN_CALLBACK_URI || '/passwordless-login-callback'
             },
             social: {
                 enabled: true,
@@ -66,12 +71,13 @@ module.exports = {
                 redirectURI: process.env.SOCIAL_LOGIN_REDIRECT_URI || '/social-callback'
             },
             resetPassword: {
-                mode: 'email',
-                landingPath: '/reset-password-landing'
+                mode: 'callback',
+                landingPath: '/reset-password-landing',
+                callbackURI: process.env.RESET_PASSWORD_CALLBACK_URI || '/reset-password-callback'
             }
         },
         searchRedirects: {
-            commerceOrigins: [],
+            commerceOrigins: ['https://prd.cc.fad.bz'],
             externalOrigins: []
         },
         defaultSite: 'RefArchJ',
@@ -79,6 +85,7 @@ module.exports = {
         commerceAPI: {
             proxyPath: `/mobify/proxy/api`,
             parameters: {
+                notifyClientId: process.env.PWA_KIT_NOTIFY_SLAS_CLIENT_ID || '',
                 clientId: 'b6d89cf5-ed45-4c2b-a39c-d7ce93d99cc6',
                 organizationId: 'f_ecom_bkwp_prd',
                 shortCode: 'hzx11t3w',
@@ -104,21 +111,35 @@ module.exports = {
                 groupBonusProductsWithQualifyingProduct: true
             },
             maintenancePage: {
-                sharedMaintenancePage: true,
-                cdnUrl: 'https://prd.cmp.cdn.commercecloud.salesforce.com',
+                sharedMaintenancePage: false,
+                cdnUrl: '',
                 forwardedHost: ''
             }
         },
         storeLocatorEnabled: true,
         // Enable only after configuring transactional email delivery
         guestOrderLookup: {
-            enabled: false
+            enabled: false,
+            orderNumberRegex: '^[a-zA-Z0-9-]{6,32}$',
+            requestCodeThrottle: {
+                windowMs: 60000,
+                max: 5
+            }
         },
-        multishipEnabled: true,
+        multishipEnabled: false,
         sfPayments: {
             enabled: false,
             sdkUrl: '',
             metadataUrl: ''
+        },
+        embeddedAgent: parseSettings(process.env.EMBEDDED_AGENT_COMMERCE_SETTINGS) || {
+            enabled: false,
+            scrt2Url: '',
+            orgId: '',
+            esDeveloperName: '',
+            placeholder: '',
+            persistSession: true,
+            enableLogging: false
         },
         googleCloudAPI: {
             apiKey: process.env.GOOGLE_CLOUD_API_KEY
@@ -128,7 +149,13 @@ module.exports = {
     pageNotFoundURL: '/page-not-found',
     ssrEnabled: true,
     ssrOnly: ['ssr.js', 'ssr.js.map', 'node_modules/**/*.*'],
-    ssrShared: ['static/ico/favicon.ico', '**/*.js', '**/*.js.map', '**/*.json'],
+    ssrShared: [
+        'static/ico/favicon.ico',
+        'static/robots.txt',
+        '**/*.js',
+        '**/*.js.map',
+        '**/*.json'
+    ],
     ssrParameters: {
         ssrFunctionNodeVersion: '24.x',
         enableHttpOnlySessionCookies: false,
@@ -140,7 +167,7 @@ module.exports = {
             {
                 // Proxies Active Data's __Analytics-Start controller to the B2C instance
                 host: 'prd.cc.fad.bz',
-                path: 'b2c'
+                path: 'ocapi'
             }
         ]
     },

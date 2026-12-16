@@ -287,6 +287,7 @@ export async function getNotifyToken(apiParams) {
 }
 
 export async function sendViaB2cCartridge(type, recipient, data, apiParams) {
+    const startedAt = Date.now()
     const {organizationId, siteId, locale} = apiParams
     const token = await getNotifyToken(apiParams)
     const proxy = `${getAppOrigin()}${
@@ -321,11 +322,16 @@ export async function sendViaB2cCartridge(type, recipient, data, apiParams) {
         })
     }
     if (!res.ok) {
-        let body = ''
-        try {
-            body = await res.text()
-        } catch (_) {} // eslint-disable-line no-empty
-        logger.error(`pwakit-notify ${res.status} body: ${body} url: ${url}`)
+        logger.error('Transactional email delivery failed', {
+            namespace: 'pwakit-notify',
+            additionalProperties: {
+                status: res.status,
+                organizationId,
+                siteId,
+                durationMs: Date.now() - startedAt,
+                correlationId: res.headers?.get?.('x-correlation-id') || undefined
+            }
+        })
         throw new Error(`pwakit-notify returned ${res.status}`)
     }
     return await res.json()
@@ -346,6 +352,16 @@ export function extractLocaleFromUrl(urlString) {
         return null
     }
 }
+
+const CALLBACK_CLAIMS_MISMATCH = 'callback body fields do not match SLAS callback token claims'
+
+const hasMatchingCallbackClaims = (payload, body) =>
+    ['email_id', 'token'].every(
+        (field) =>
+            typeof payload?.[field] === 'string' &&
+            payload[field].length > 0 &&
+            payload[field] === body?.[field]
+    )
 
 async function sendMagicLinkEmail(req, res, landingPath, notifyType, redirectUrl) {
     const {email_id, token} = req.body
@@ -557,7 +573,10 @@ export function handleCallback(req, res, next) {
 
 export async function passwordlessLoginCallbackHandler(req, res) {
     const appConfig = getConfig()?.app
-    if (appConfig?.login?.passwordless?.mode !== 'callback') {
+    if (
+        !appConfig?.login?.passwordless?.enabled ||
+        appConfig.login.passwordless.mode !== 'callback'
+    ) {
         return res.status(400).json({error: 'Passwordless callback mode not enabled'})
     }
     const slasCallbackToken = req.headers['x-slas-callback-token']
@@ -567,13 +586,10 @@ export async function passwordlessLoginCallbackHandler(req, res) {
     const redirectUrl = req.query.redirectUrl
     try {
         const validatedPayload = await validateSlasCallbackToken(slasCallbackToken)
-        const {email_id} = req.body
-        if (validatedPayload.email_id !== email_id) {
-            return res
-                .status(401)
-                .json({error: 'callback body fields do not match SLAS callback token claims'})
-        }
         const isRegistration = req.query.register === 'true'
+        if (!hasMatchingCallbackClaims(validatedPayload, req.body)) {
+            return res.status(401).json({error: CALLBACK_CLAIMS_MISMATCH})
+        }
         await sendMagicLinkEmail(
             req,
             res,
@@ -609,6 +625,9 @@ const {handler} = runtime.createHandler(options, (app) => {
                     'img-src': [
                         // Default source for product images - replace with your CDN
                         '*.commercecloud.salesforce.com',
+                        '*.mobify-storefront.com',
+                        '*.exp-delivery.com',
+                        ...(config.custom?.imageHost ? [config.custom.imageHost] : []),
                         '*.demandware.net',
                         '*.adyen.com',
                         'pay.google.com', // Google Pay payment handler icon
@@ -623,10 +642,7 @@ const {handler} = runtime.createHandler(options, (app) => {
                         // The upload itself is a sendFile POST covered by connect-src
                         // (*.salesforce-scrt.com), so no image host is needed here
                         'blob:',
-                        'data:',
-                        '*.mobify-storefront.com',
-                        '*.exp-delivery.com',
-                        config.custom.imageHost
+                        'data:'
                     ],
                     'script-src': [
                         // Commerce Client messaging widget bundle (messaging.umd.js)
@@ -731,7 +747,10 @@ const {handler} = runtime.createHandler(options, (app) => {
             return res.status(400).json({error: 'Missing x-slas-callback-token header'})
         }
         try {
-            await validateSlasCallbackToken(slasCallbackToken)
+            const validatedPayload = await validateSlasCallbackToken(slasCallbackToken)
+            if (!hasMatchingCallbackClaims(validatedPayload, req.body)) {
+                return res.status(401).json({error: CALLBACK_CLAIMS_MISMATCH})
+            }
             await sendMagicLinkEmail(
                 req,
                 res,
@@ -769,10 +788,8 @@ const {handler} = runtime.createHandler(options, (app) => {
         const {email_id, token} = req.body
         try {
             const validatedPayload = await validateSlasCallbackToken(slasCallbackToken)
-            if (validatedPayload.email_id !== email_id || validatedPayload.token !== token) {
-                return res
-                    .status(401)
-                    .json({error: 'callback body fields do not match SLAS callback token claims'})
+            if (!hasMatchingCallbackClaims(validatedPayload, req.body)) {
+                return res.status(401).json({error: CALLBACK_CLAIMS_MISMATCH})
             }
             await sendViaB2cCartridge(
                 'password-registration',
@@ -835,16 +852,18 @@ const {handler} = runtime.createHandler(options, (app) => {
     // forwards the tokens to Core's `/agent/identity/bridge` endpoint with
     // the access token in an `Authorization: SLAS` header and the refresh
     // token in the body
-    registerTokenBridgeRoute(app)
+    if (config.app?.commerceAgent?.enabled === 'true') {
+        registerTokenBridgeRoute(app)
+    }
 
-    // Use the forwarded origin so custom domains receive their own sitemap URL
+    app.get('/sitemap.xml', (req, res) => {
+        res.redirect(301, '/sitemap_index.xml')
+    })
+    // Match the sitemap origin to the storefront's forwarded hostname
     app.get('/robots.txt', (req, res) => {
         const origin = res.locals.xForwardedOrigin || getAppOrigin()
         res.type('text/plain')
         res.send(`User-agent: *\nDisallow:\n\nSitemap: ${origin}/sitemap_index.xml\n`)
-    })
-    app.get('/sitemap.xml', (req, res) => {
-        res.redirect(301, '/sitemap_index.xml')
     })
     app.get('/favicon.ico', runtime.serveStaticFile('static/ico/favicon.ico'))
     app.get(
@@ -872,18 +891,19 @@ const {handler} = runtime.createHandler(options, (app) => {
 
     // Helper function to fetch payment metadata from the Commerce Cloud instance
     app.get('/api/payment-metadata', async (req, res) => {
+        const {enabled, metadataUrl} = getConfig()?.app?.sfPayments || {}
+        if (!enabled || !metadataUrl) {
+            return res.status(503).json({error: 'Payments metadata not enabled'})
+        }
         try {
-            const response = await fetch(config.app.sfPayments.metadataUrl, {
+            const response = await fetch(metadataUrl, {
                 headers: {Accept: 'application/json'}
             })
             if (!response.ok) {
                 throw new Error(`Metadata request failed with status: ${response.status}`)
             }
             const data = await response.json()
-            const transformedData = transformIconPaths(
-                data,
-                new URL(config.app.sfPayments.metadataUrl).hostname
-            )
+            const transformedData = transformIconPaths(data, new URL(metadataUrl).hostname)
             res.setHeader('Content-Type', 'application/json')
             res.json(transformedData)
         } catch (error) {

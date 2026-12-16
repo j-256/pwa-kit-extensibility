@@ -78,3 +78,26 @@ test('is a no-op when no .env files are present', () => {
     loadEnv({dir, env})
     expect(env).toEqual({FOO: 'bar'})
 })
+
+test.each(['PWA_KIT_NOTIFY_SLAS_CLIENT_ID', 'PWA_KIT_NOTIFY_SLAS_CLIENT_SECRET'])(
+    'selects the notify credential %s from the target overlay over a stale ambient value',
+    (key) => {
+        const dir = fixture({
+            '.env': 'DEPLOY_TARGET=sbx',
+            '.env.sbx': `${key}=sandbox-${'${NOTIFY_SOURCE}'}`
+        })
+        const env = {NOTIFY_SOURCE: 'fixture', [key]: 'stale-production-value'}
+        loadEnv({dir, env})
+        expect(env[key]).toBe('sandbox-fixture')
+    }
+)
+
+test.each(['PWA_KIT_NOTIFY_SLAS_CLIENT_ID', 'PWA_KIT_NOTIFY_SLAS_CLIENT_SECRET'])(
+    'preserves a supplied notify credential %s when the overlay source is unavailable',
+    (key) => {
+        const dir = fixture({'.env.sbx': `${key}=${'${MISSING_SOURCE}'}`})
+        const env = {DEPLOY_TARGET: 'sbx', [key]: 'supplied-value'}
+        loadEnv({dir, env})
+        expect(env[key]).toBe('supplied-value')
+    }
+)

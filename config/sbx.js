@@ -59,7 +59,7 @@ module.exports = {
                 // .dx 301-redirects storefront paths to .my, and the proxy would leak
                 // that cross-origin redirect to the browser
                 host: 'zzcu-256.my.commercecloud.salesforce.com',
-                path: 'b2c'
+                path: 'ocapi'
             }
         ]
     },

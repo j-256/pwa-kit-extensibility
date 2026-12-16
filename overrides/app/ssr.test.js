@@ -66,18 +66,21 @@ const response = () => {
     return res
 }
 
-test.each(['/passwordless-login-callback', '/reset-password-callback'])(
-    'rejects %s before attempting notification when callback mode is off',
-    async (path) => {
-        const res = response()
-        await mockRoutes[`POST ${path}`](
-            {headers: {}, body: {}, query: {}, protocol: 'https', get: () => 'storefront.example'},
-            res
-        )
-        expect(res.statusCode).toBe(400)
-        expect(res.body.error).toMatch(/callback mode not enabled/i)
-    }
-)
+test.each([
+    ['/passwordless-login-callback', /callback mode not enabled/i],
+    ['/reset-password-callback', /missing x-slas-callback-token/i]
+])('rejects an unauthenticated request to %s', async (path, expected) => {
+    const res = response()
+    await mockRoutes[`POST ${path}`]({headers: {}, body: {}, query: {}}, res)
+    expect(res.statusCode).toBe(400)
+    expect(res.body.error).toMatch(expected)
+})
+
+test('keeps payments metadata unavailable when disabled', async () => {
+    const res = response()
+    await mockRoutes['GET /api/payment-metadata']({}, res)
+    expect(res.statusCode).toBe(503)
+})
 
 test('retains config-driven private-client support', () => {
     expect(mockOptions.useSLASPrivateClient).toBe(true)

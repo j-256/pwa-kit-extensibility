@@ -2,3 +2,6 @@ build
 coverage
 docs
 overrides/app/static
+overrides/app/pages/cart/index.jsx
+worker/main.js
+overrides/app/main.jsx

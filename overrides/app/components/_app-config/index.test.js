@@ -33,8 +33,9 @@ test('forwards request site and trace context to the API provider', () => {
 })
 
 test.each([true, false])('uses configured private-client mode %s', (useSLASPrivateClient) => {
-    getConfig.mockReturnValue({...config, app: {...config.app, useSLASPrivateClient}})
-    const {props} = AppConfig({locals})
+    const {props} = AppConfig({
+        locals: {...locals, appConfig: {...config.app, useSLASPrivateClient}}
+    })
     expect(props.enablePWAKitPrivateClient).toBe(useSLASPrivateClient)
     expect(props.privateClientProxyEndpoint).toMatch(/^https:\/\/storefront\.example\//)
     expect(props.publicClientProxyEndpoint).toMatch(/^https:\/\/storefront\.example\//)

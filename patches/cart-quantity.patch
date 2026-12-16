@@ -1,0 +1,29 @@
+--- a/app/pages/cart/index.jsx
++++ b/app/pages/cart/index.jsx
+@@ -621,3 +621,3 @@
+     /***************************** Update quantity **************************/
+-    const changeItemQuantity = debounce(async (quantity, product) => {
++    const changeItemQuantity = debounce((quantity, product, resolveChange) => {
+         // This local state allows the dropdown to show the desired quantity
+@@ -629,3 +629,3 @@
+
+-        await updateItemInBasketMutation.mutateAsync(
++        updateItemInBasketMutation.mutate(
+             {
+@@ -645,2 +645,3 @@
+                     setLocalQuantity({...localQuantity, [product.itemId]: undefined})
++                    resolveChange?.(true)
+                 },
+@@ -650,2 +651,3 @@
+                     showError()
++                    resolveChange?.(false)
+                 }
+@@ -685,6 +687,4 @@
+
+-        // Take action.
+-        changeItemQuantity(value, product)
+-
+-        return true
++        // Resolve the input change after the debounced request settles
++        return new Promise((resolve) => changeItemQuantity(value, product, resolve))
+     }

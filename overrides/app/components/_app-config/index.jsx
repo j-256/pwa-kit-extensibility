@@ -118,7 +118,7 @@ const AppConfig = ({children, locals = {}}) => {
             headers={headers}
             defaultDnt={DEFAULT_DNT_STATE}
             // Share the client mode with the server configuration
-            enablePWAKitPrivateClient={getConfig().app.useSLASPrivateClient === true}
+            enablePWAKitPrivateClient={locals.appConfig.useSLASPrivateClient ?? false}
             privateClientProxyEndpoint={slasPrivateClientProxyEndpoint}
             publicClientProxyEndpoint={slasPublicClientProxyEndpoint}
             // Uncomment 'hybridAuthEnabled' only for platform Hybrid Auth, not Plugin SLAS
@@ -202,21 +202,6 @@ const options = {
                 retry: false
             }
         }
-    },
-    beforeHydrate: (data) => {
-        const now = Date.now()
-
-        // Helper to reset the data timestamp to time of app load
-        const updateQueryTimeStamp = ({state}) => {
-            state.dataUpdatedAt = now
-        }
-
-        // Update serialized mutations and queries to ensure that the cached data is
-        // considered fresh on first load
-        data?.mutations?.forEach(updateQueryTimeStamp)
-        data?.queries?.forEach(updateQueryTimeStamp)
-
-        return data
     }
 }
 

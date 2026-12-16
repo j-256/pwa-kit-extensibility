@@ -50,7 +50,7 @@ DEPLOY_TARGET=sbx
 PWA_KIT_SLAS_CLIENT_SECRET=${SLAS_PRIVATE_CLIENT_SECRET_<instance>}
 ```
 
-Precedence per key: the files fill only what your environment has not already set, so a shell export or an inline `VAR=x npm start` wins over the files; among the files, `.env.<target>` overrides `.env`. `PWA_KIT_SLAS_CLIENT_SECRET` is the exception, always taking the file value over an ambient shell value so a stale export cannot shadow it. Switch targets per run with `DEPLOY_TARGET=default npm start`; see [Switching backend instances](#switching-backend-instances) for the token-cache caveat.
+Shell values take precedence over local files except for `PWA_KIT_SLAS_CLIENT_SECRET`, `PWA_KIT_NOTIFY_SLAS_CLIENT_ID`, and `PWA_KIT_NOTIFY_SLAS_CLIENT_SECRET`. For those keys a nonempty file value wins so a stale export cannot select credentials for the wrong backend. The target file overrides the base file. See [Switching backend instances](#switching-backend-instances) for the token-cache caveat.
 
 ### Switching backend instances
 
@@ -85,9 +85,15 @@ The `body-parser`, `ip-address`, and version-scoped Zod overrides patch [compres
 
 ### Transactional email
 
-Email delivery is unconfigured. Passwordless login and guest order lookup are disabled, and password reset retains `mode: 'email'`; this setting alone does not establish working email delivery. The notification callback handlers reject requests while callback mode or registration verification is unconfigured.
+Password reset uses a signed SLAS callback. Before deployment, install the `app_pwakit_base` cartridge and its [notification metadata](https://github.com/SalesforceCommerceCloud/pwa-kit/blob/v3.22.0/packages/template-retail-react-app/cartridges/app_pwakit_base/README.md). Register the reset callback URI on the shopper client. The default path is `/reset-password-callback` and `RESET_PASSWORD_CALLBACK_URI` can override it. Provision a separate private client scoped to `c_pwakit_notify`. Set `PWA_KIT_NOTIFY_SLAS_CLIENT_ID` and the server-only `PWA_KIT_NOTIFY_SLAS_CLIENT_SECRET` for each target. Verify delivery and the reset link with a test shopper before rollout. Passwordless login, guest order lookup, and registration verification remain disabled.
 
-Retail React App 11's callback email delivery uses the `app_pwakit_base` cartridge. Before enabling it, follow the [upstream cartridge setup](https://github.com/SalesforceCommerceCloud/pwa-kit/blob/v3.22.0/packages/template-retail-react-app/cartridges/app_pwakit_base/README.md), provision a dedicated private SLAS client scoped to `c_pwakit_notify`, and set `commerceAPI.parameters.notifyClientId` and the server-side `PWA_KIT_NOTIFY_SLAS_CLIENT_SECRET`. Keep the notification scope off shopper clients. Verify callback allowlists, actual email delivery, cookie forwarding for guest order lookup, and email-link paths against the storefront's prefixless URL configuration before enabling the features.
+### Storefront overrides
+
+Run `npm ci` before development. The installation, dev server, and build use `npm run prepare:template` to materialize the installed template's client entry, worker, and static assets. Webpack requires local entry points and a local static tree. The stylesheet comes from the page runtime resolved by the template. These generated files are ignored by Git. Edit the preparation inputs, since the next run replaces generated copies. Active Data uses the template's `ocapi` proxy path.
+
+The template cart reports success before the debounced basket update finishes. [The quantity patch](patches/cart-quantity.patch) makes the input wait for the mutation result and retain the previous quantity after failure. Preparation applies it to a generated page without editing installed dependencies. The version guard requires review on template upgrades. Test a rejected quantity change, then remove the patch, generator step, and custom cart route once the upstream cart handles it correctly.
+
+The Retail React App dependency override selects Storefront Next Runtime for the page provider and preserves the Commerce SDK's own runtime version. The custom routes include `/page-viewer/:pageId`, `/test`, and `/product-search`. Shared maintenance pages and multiship are disabled. The sitemap alias `/sitemap.xml` redirects to `/sitemap_index.xml`.
 
 ## B2C cartridge upload
 
@@ -127,7 +133,7 @@ Run `npm run deploy:cartridge -- --help` for options and exit statuses. Verify t
 
 Set `PWA_KIT_PREFLIGHT` to one absolute executable path to enable a read-only local deployment check. The working directory is the project root. Both `npm run push` and `npm run push-map` pass `storefront --project-root <path>` before building. Cartridge uploads and dry runs pass `cartridges --project-root <path> --cartridge <name> --source <path>` for each selected cartridge before any upload.
 
-An unset variable skips the check. An empty or relative path fails with status 2 and an unavailable executable fails with status 3. A nonzero exit blocks publication and preserves the status. Termination by signal returns 1. Diagnostics and checker output go to stderr to preserve dry-run JSON. Help, standalone builds and direct CLI calls skip the check.
+An unset variable skips the check. An empty or relative path fails with status 2 and an unavailable executable fails with status 3. A nonzero exit blocks publication and preserves the status. Termination by signal returns 1. Diagnostics and checker output go to stderr to preserve dry-run JSON. Help, standalone builds, and direct CLI calls skip the check.
 
 The `int_pwakit_hooks` cartridge adds search-driven redirect metadata to SCAPI results. Both `/search` and `/product-search` show a single loading skeleton while a new keyword loads and the storefront resolves any redirect through Shopper SEO. Ordinary searches display results as soon as the search completes. If mapping fails, the destination is unsafe, or the lookup times out, the storefront displays the original results without repeating the search.
 
