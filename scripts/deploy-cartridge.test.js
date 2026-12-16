@@ -46,11 +46,12 @@ beforeEach(() => {
     if (fs.existsSync(SCRIPT)) {
         fs.copyFileSync(SCRIPT, path.join(root, 'scripts/deploy-cartridge.js'))
     }
+    fs.copyFileSync(path.join(__dirname, 'preflight.js'), path.join(root, 'scripts/preflight.js'))
     environment = {...process.env}
     for (const key of Object.keys(environment)) {
         if (key.startsWith('SFCC_') || key.startsWith('WEBDAV_')) delete environment[key]
     }
-    delete environment.PWA_KIT_CARTRIDGE_PREFLIGHT
+    delete environment.PWA_KIT_PREFLIGHT
     environment.PATH = path.join(root, 'bin')
     environment.CAPTURE_PATH = path.join(root, 'capture.json')
     environment.CALLS_PATH = path.join(root, 'calls.json')
@@ -402,7 +403,7 @@ else process.exit(Number(process.env.PREFLIGHT_EXIT || 0))
         {mode: 0o755}
     )
     return {
-        PWA_KIT_CARTRIDGE_PREFLIGHT: executable,
+        PWA_KIT_PREFLIGHT: executable,
         PREFLIGHT_CAPTURE: path.join(root, 'preflight.json'),
         PREFLIGHT_CALLS: path.join(root, 'preflight-calls.json')
     }
@@ -414,7 +415,15 @@ test.each([[], ['--dry-run']])('runs a configured preflight before deployment: %
     const result = run(['-v', 'reviewed', ...mode], config)
     expect(result.status).toBe(0)
     expect(JSON.parse(fs.readFileSync(config.PREFLIGHT_CAPTURE))).toEqual({
-        args: ['--project-root', root, '--cartridge', 'app_pwakit_base', '--source', source],
+        args: [
+            'cartridges',
+            '--project-root',
+            root,
+            '--cartridge',
+            'app_pwakit_base',
+            '--source',
+            source
+        ],
         cwd: root,
         uploaded: false
     })
@@ -445,7 +454,7 @@ test.each(['', 'relative-checker', '/missing/checker'])(
     'rejects unavailable configured preflight %j before upload',
     (executable) => {
         cartridge(path.join(root, 'cartridges/app_pwakit_base'))
-        const result = run(['-v', 'reviewed'], {PWA_KIT_CARTRIDGE_PREFLIGHT: executable})
+        const result = run(['-v', 'reviewed'], {PWA_KIT_PREFLIGHT: executable})
         expect(result.status).not.toBe(0)
         expect(result.stderr).toContain('preflight')
         expect(fs.existsSync(environment.CAPTURE_PATH)).toBe(false)
@@ -455,7 +464,7 @@ test.each(['', 'relative-checker', '/missing/checker'])(
 test('rejects a configured preflight without execute permission', () => {
     cartridge(path.join(root, 'cartridges/app_pwakit_base'))
     const config = preflight()
-    fs.chmodSync(config.PWA_KIT_CARTRIDGE_PREFLIGHT, 0o644)
+    fs.chmodSync(config.PWA_KIT_PREFLIGHT, 0o644)
     const result = run(['-v', 'reviewed'], config)
     expect(result.status).toBe(3)
     expect(fs.existsSync(environment.CAPTURE_PATH)).toBe(false)
@@ -470,9 +479,9 @@ test('treats a terminated preflight as a runtime failure without uploading', () 
 })
 
 test('keeps help independent of configured preflight availability', () => {
-    const result = run(['--help'], {PWA_KIT_CARTRIDGE_PREFLIGHT: '/missing/checker'})
+    const result = run(['--help'], {PWA_KIT_PREFLIGHT: '/missing/checker'})
     expect(result.status).toBe(0)
-    expect(result.stdout).toContain('PWA_KIT_CARTRIDGE_PREFLIGHT')
+    expect(result.stdout).toContain('PWA_KIT_PREFLIGHT')
     expect(fs.existsSync(environment.CAPTURE_PATH)).toBe(false)
 })
 
@@ -489,7 +498,7 @@ test.each([[], ['--dry-run']])('reports an unconfigured preflight distinctly: %j
     const result = run(['-v', 'reviewed', ...mode])
     expect(result.status).toBe(0)
     expect(result.stderr).toContain(
-        'preflight skipped for app_pwakit_base (PWA_KIT_CARTRIDGE_PREFLIGHT is unset)'
+        'preflight skipped for app_pwakit_base (PWA_KIT_PREFLIGHT is unset)'
     )
     expect(result.stderr).not.toContain('running preflight')
     expect(result.stderr).not.toContain('preflight passed')
@@ -523,7 +532,7 @@ test.each([undefined, '--activate', '--reload'])(
         expect(uploads.map((call) => call.password)).toEqual(['fixture-key', 'fixture-key'])
         expect(uploads[1].args.includes(finalize)).toBe(Boolean(finalize))
         const checks = JSON.parse(fs.readFileSync(config.PREFLIGHT_CALLS))
-        expect(checks.map((call) => call.args[3])).toEqual(ALL_CARTRIDGES)
+        expect(checks.map(selectedCartridge)).toEqual(ALL_CARTRIDGES)
         expect(checks.map((call) => call.uploaded)).toEqual([false, false])
     }
 )
@@ -596,4 +605,26 @@ test('uploads installed base and local hooks without a combined staging director
     const result = run(['-c', 'all', '-v', 'reviewed'])
     expect(result.status).toBe(0)
     expect(calls().map((call) => call.args[2])).toEqual([base, hooks])
+})
+
+test.each(['push', 'push-map'])('gates %s before building or publishing', (command) => {
+    const script = require('../package.json').scripts[command]
+    expect(script).toMatch(/^node scripts\/preflight\.js && npm run build/)
+    const config = preflight()
+    const check = (env) =>
+        spawnSync(process.execPath, [path.join(root, 'scripts/preflight.js')], {
+            cwd: os.tmpdir(),
+            env: {...environment, ...env},
+            encoding: 'utf8'
+        })
+    expect(check({}).status).toBe(0)
+    expect(check({PWA_KIT_PREFLIGHT: ''}).status).toBe(2)
+    expect(check({PWA_KIT_PREFLIGHT: '/missing/checker'}).status).toBe(3)
+    expect(check({...config, PREFLIGHT_EXIT: '4'}).status).toBe(4)
+    expect(check({...config, PREFLIGHT_SIGNAL: '1'}).status).toBe(1)
+    expect(check(config).status).toBe(0)
+    expect(JSON.parse(fs.readFileSync(config.PREFLIGHT_CAPTURE))).toMatchObject({
+        args: ['storefront', '--project-root', root],
+        cwd: root
+    })
 })

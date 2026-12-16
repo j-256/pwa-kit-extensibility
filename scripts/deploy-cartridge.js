@@ -8,6 +8,7 @@ const fs = require('fs')
 const path = require('path')
 const {spawnSync} = require('child_process')
 const {parseArgs} = require('util')
+const runPreflight = require('./preflight')
 
 const ROOT = path.resolve(__dirname, '..')
 const DEFAULT_CARTRIDGE = 'app_pwakit_base'
@@ -37,9 +38,10 @@ Options:
   -h, --help                 show this help
 
 Preflight:
-  PWA_KIT_CARTRIDGE_PREFLIGHT optionally names an absolute executable path.
-  Before dry runs and uploads it receives --project-root <path>, --cartridge
-  <name>, and --source <path>, with this project as its working directory.
+  PWA_KIT_PREFLIGHT optionally names an absolute executable path.
+  Before dry runs and uploads it receives the following arguments
+  cartridges --project-root <path> --cartridge <name> --source <path>
+  The working directory is the project root.
   Its stdout/stderr go to stderr so dry-run JSON stays valid. Nonzero statuses
   block upload and are preserved; signals return 1; unavailable checkers return 3.
   Stderr reports preflight start, success, or skipped when the variable is unset.
@@ -130,38 +132,6 @@ function authentication(instance) {
         }
     }
     return {env, source: 'b2c configuration'}
-}
-
-function runPreflight(cartridge, source) {
-    const executable = process.env.PWA_KIT_CARTRIDGE_PREFLIGHT
-    if (executable === undefined) {
-        process.stderr.write(
-            `deploy-cartridge: preflight skipped for ${cartridge} (PWA_KIT_CARTRIDGE_PREFLIGHT is unset)\n`
-        )
-        return
-    }
-    if (!executable.trim() || !path.isAbsolute(executable)) {
-        fail(EXIT.USAGE, 'cartridge preflight must be a nonempty absolute executable path')
-    }
-    try {
-        fs.accessSync(executable, fs.constants.X_OK)
-    } catch {
-        fail(EXIT.DEPENDENCY, 'configured cartridge preflight is unavailable or not executable')
-    }
-    process.stderr.write(`deploy-cartridge: running preflight for ${cartridge}\n`)
-    const result = spawnSync(
-        executable,
-        ['--project-root', ROOT, '--cartridge', cartridge, '--source', source],
-        {cwd: ROOT, env: process.env, stdio: ['ignore', 2, 2]}
-    )
-    if (result.error) {
-        const missing = ['ENOENT', 'EACCES'].includes(result.error.code)
-        fail(missing ? EXIT.DEPENDENCY : EXIT.RUNTIME, 'cartridge preflight could not run')
-    }
-    if (result.signal) fail(EXIT.RUNTIME, `cartridge preflight terminated by ${result.signal}`)
-    if (result.status !== 0)
-        fail(result.status || EXIT.RUNTIME, 'cartridge preflight failed; upload blocked')
-    process.stderr.write(`deploy-cartridge: preflight passed for ${cartridge}\n`)
 }
 
 function main() {

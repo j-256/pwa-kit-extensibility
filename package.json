@@ -99,8 +99,8 @@
   },
   "scripts": {
     "lint": "pwa-kit-dev lint \"**/*.{js,jsx}\"",
-    "push": "npm run build && pwa-kit-dev push",
-    "push-map": "npm run build-map && pwa-kit-dev push",
+    "push": "node scripts/preflight.js && npm run build && pwa-kit-dev push",
+    "push-map": "node scripts/preflight.js && npm run build-map && pwa-kit-dev push",
     "test": "pwa-kit-dev test",
     "start": "cross-env NODE_ICU_DATA=node_modules/full-icu node dev-server.js",
     "build": "npm run build-translations && pwa-kit-dev build",
