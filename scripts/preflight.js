@@ -15,10 +15,12 @@ function fail(code, message) {
     throw Object.assign(new Error(message), {exitCode: code})
 }
 
-function runPreflight(cartridge, source) {
-    const label = cartridge || 'storefront'
-    const args = [cartridge ? 'cartridges' : 'storefront', '--project-root', ROOT]
-    if (cartridge) args.push('--cartridge', cartridge, '--source', source)
+function runPreflight(uploads = []) {
+    const label = 'storefront and cartridges'
+    const args = ['all', '--project-root', ROOT]
+    for (const {cartridge, source} of uploads) {
+        args.push('--cartridge', cartridge, '--source', source)
+    }
     const executable = process.env.PWA_KIT_PREFLIGHT
     if (executable === undefined) {
         process.stderr.write(

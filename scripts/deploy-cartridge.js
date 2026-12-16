@@ -39,9 +39,9 @@ Options:
 
 Preflight:
   PWA_KIT_PREFLIGHT optionally names an absolute executable path.
-  Before dry runs and uploads it receives the following arguments
-  cartridges --project-root <path> --cartridge <name> --source <path>
-  The working directory is the project root.
+  Before a dry run or upload, the checker runs once from the project root
+  with all --project-root <path> and one --cartridge <name> --source <path>
+  pair per upload. It checks the storefront and both cartridges.
   Its stdout/stderr go to stderr so dry-run JSON stays valid. Nonzero statuses
   block upload and are preserved; signals return 1; unavailable checkers return 3.
   Stderr reports preflight start, success, or skipped when the variable is unset.
@@ -64,7 +64,7 @@ Authentication:
   Ignored local connection and env files are not copied into Git worktrees.
 
 Batch uploads:
-  --cartridge all resolves both sources and completes both configured preflights
+  --cartridge all resolves both sources and runs the configured preflight once
   before either upload. Uploads run sequentially; failure stops the remaining work.
   --activate/--reload applies only to the final upload, after earlier success.
   Uploads are not atomic: completed uploads remain if a later step fails.
@@ -176,7 +176,7 @@ function main() {
     const auth = authentication(values.instance || process.env.SFCC_INSTANCE)
     const cartridges = selection === ALL_CARTRIDGES ? CARTRIDGES : [selection]
     const sources = cartridges.map(resolveSource)
-    sources.forEach((source, index) => runPreflight(cartridges[index], source))
+    runPreflight(cartridges.map((cartridge, index) => ({cartridge, source: sources[index]})))
     const commands = cartridges.map((cartridge, index) => {
         const args = [
             'code',

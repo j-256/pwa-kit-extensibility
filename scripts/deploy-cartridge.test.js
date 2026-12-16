@@ -266,7 +266,7 @@ test.each([
         ],
         cwd: root
     })
-    expect(result.stderr).toContain('preflight skipped for app_pwakit_base')
+    expect(result.stderr).toContain('preflight skipped for storefront and cartridges')
     expect(result.stdout).not.toContain(CERTIFICATE_PASSPHRASE)
     expect(fs.existsSync(environment.CAPTURE_PATH)).toBe(false)
 })
@@ -394,7 +394,6 @@ fs.writeFileSync(process.env.PREFLIGHT_CAPTURE, JSON.stringify(captured))
 const calls = fs.existsSync(process.env.PREFLIGHT_CALLS) ? JSON.parse(fs.readFileSync(process.env.PREFLIGHT_CALLS)) : []
 calls.push(captured)
 fs.writeFileSync(process.env.PREFLIGHT_CALLS, JSON.stringify(calls))
-if (process.env.PREFLIGHT_FAIL_CARTRIDGE === process.argv[process.argv.indexOf('--cartridge') + 1]) process.exit(4)
 process.stderr.write('preflight-diagnostic\\n')
 process.stdout.write('preflight-result\\n')
 if (process.env.PREFLIGHT_SIGNAL) process.kill(process.pid, 'SIGTERM')
@@ -415,20 +414,12 @@ test.each([[], ['--dry-run']])('runs a configured preflight before deployment: %
     const result = run(['-v', 'reviewed', ...mode], config)
     expect(result.status).toBe(0)
     expect(JSON.parse(fs.readFileSync(config.PREFLIGHT_CAPTURE))).toEqual({
-        args: [
-            'cartridges',
-            '--project-root',
-            root,
-            '--cartridge',
-            'app_pwakit_base',
-            '--source',
-            source
-        ],
+        args: ['all', '--project-root', root, '--cartridge', 'app_pwakit_base', '--source', source],
         cwd: root,
         uploaded: false
     })
-    expect(result.stderr).toContain('running preflight for app_pwakit_base')
-    expect(result.stderr).toContain('preflight passed for app_pwakit_base')
+    expect(result.stderr).toContain('running preflight for storefront and cartridges')
+    expect(result.stderr).toContain('preflight passed for storefront and cartridges')
     expect(result.stderr.indexOf('running preflight')).toBeLessThan(
         result.stderr.indexOf('preflight-diagnostic')
     )
@@ -444,7 +435,7 @@ test.each([[], ['--dry-run']])('blocks deployment when preflight fails: %j', (..
     cartridge(path.join(root, 'cartridges/app_pwakit_base'))
     const result = run(['-v', 'reviewed', ...mode], {...preflight(), PREFLIGHT_EXIT: '4'})
     expect(result.status).toBe(4)
-    expect(result.stderr).toContain('running preflight for app_pwakit_base')
+    expect(result.stderr).toContain('running preflight for storefront and cartridges')
     expect(result.stderr).toContain('preflight failed')
     expect(result.stderr).not.toContain('preflight passed')
     expect(fs.existsSync(environment.CAPTURE_PATH)).toBe(false)
@@ -498,7 +489,7 @@ test.each([[], ['--dry-run']])('reports an unconfigured preflight distinctly: %j
     const result = run(['-v', 'reviewed', ...mode])
     expect(result.status).toBe(0)
     expect(result.stderr).toContain(
-        'preflight skipped for app_pwakit_base (PWA_KIT_PREFLIGHT is unset)'
+        'preflight skipped for storefront and cartridges (PWA_KIT_PREFLIGHT is unset)'
     )
     expect(result.stderr).not.toContain('running preflight')
     expect(result.stderr).not.toContain('preflight passed')
@@ -511,7 +502,7 @@ const createBoth = () =>
     ALL_CARTRIDGES.map((name) => cartridge(path.join(root, 'cartridges', name)))
 
 test.each([undefined, '--activate', '--reload'])(
-    'uploads both only after both preflights and finalizes once: %j',
+    'uploads both only after a single full preflight and finalizes once: %j',
     (finalize) => {
         const sources = createBoth()
         const config = preflight()
@@ -532,21 +523,38 @@ test.each([undefined, '--activate', '--reload'])(
         expect(uploads.map((call) => call.password)).toEqual(['fixture-key', 'fixture-key'])
         expect(uploads[1].args.includes(finalize)).toBe(Boolean(finalize))
         const checks = JSON.parse(fs.readFileSync(config.PREFLIGHT_CALLS))
-        expect(checks.map(selectedCartridge)).toEqual(ALL_CARTRIDGES)
-        expect(checks.map((call) => call.uploaded)).toEqual([false, false])
+        expect(checks).toEqual([
+            {
+                args: [
+                    'all',
+                    '--project-root',
+                    root,
+                    '--cartridge',
+                    'app_pwakit_base',
+                    '--source',
+                    sources[0],
+                    '--cartridge',
+                    'int_pwakit_hooks',
+                    '--source',
+                    sources[1]
+                ],
+                cwd: root,
+                uploaded: false
+            }
+        ])
     }
 )
 
-test('blocks every upload when the second cartridge preflight fails', () => {
+test('blocks every upload when the combined preflight fails', () => {
     createBoth()
     const config = preflight()
     const result = run(['--cartridge=all', '-v', 'reviewed', '--activate'], {
         ...config,
-        PREFLIGHT_FAIL_CARTRIDGE: 'int_pwakit_hooks'
+        PREFLIGHT_EXIT: '4'
     })
     expect(result.status).toBe(4)
     expect(calls()).toEqual([])
-    expect(JSON.parse(fs.readFileSync(config.PREFLIGHT_CALLS))).toHaveLength(2)
+    expect(JSON.parse(fs.readFileSync(config.PREFLIGHT_CALLS))).toHaveLength(1)
 })
 
 test('resolves all sources before any preflight or upload', () => {
@@ -590,7 +598,7 @@ test('previews both commands with finalization only on the last command', () => 
     expect(preview.commands[0]).not.toContain('--reload')
     expect(preview.commands[1]).toContain('--reload')
     expect(calls()).toEqual([])
-    expect(JSON.parse(fs.readFileSync(config.PREFLIGHT_CALLS))).toHaveLength(2)
+    expect(JSON.parse(fs.readFileSync(config.PREFLIGHT_CALLS))).toHaveLength(1)
 })
 
 test('uploads installed base and local hooks without a combined staging directory', () => {
@@ -624,7 +632,7 @@ test.each(['push', 'push-map'])('gates %s before building or publishing', (comma
     expect(check({...config, PREFLIGHT_SIGNAL: '1'}).status).toBe(1)
     expect(check(config).status).toBe(0)
     expect(JSON.parse(fs.readFileSync(config.PREFLIGHT_CAPTURE))).toMatchObject({
-        args: ['storefront', '--project-root', root],
+        args: ['all', '--project-root', root],
         cwd: root
     })
 })
