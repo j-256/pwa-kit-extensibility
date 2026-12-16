@@ -93,6 +93,8 @@ Run `npm ci` before development. The installation, dev server, and build use `np
 
 The template cart reports success before the debounced basket update finishes. [The quantity patch](patches/cart-quantity.patch) makes the input wait for the mutation result and retain the previous quantity after failure. Preparation applies it to a generated page without editing installed dependencies. The version guard requires review on template upgrades. Test a rejected quantity change, then remove the patch, generator step, and custom cart route once the upstream cart handles it correctly.
 
+[The search patch](patches/search-focus.patch) keeps late suggestions from reopening the panel after a shopper submits a search. On mobile, the panel shows saved terms when the suggestions query is idle. Preparation generates the search component from the reviewed template. Remove the patch and its preparation step when the template keeps suggestions closed until the shopper focuses the search field again.
+
 The Retail React App dependency override selects Storefront Next Runtime for the page provider and preserves the Commerce SDK's own runtime version. The custom routes include `/page-viewer/:pageId`, `/test`, and `/product-search`. Shared maintenance pages and multiship are disabled. The sitemap alias `/sitemap.xml` redirects to `/sitemap_index.xml`.
 
 ## B2C cartridge upload

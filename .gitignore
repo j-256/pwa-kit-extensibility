@@ -7,6 +7,7 @@ worker/main.js
 overrides/app/main.jsx
 overrides/app/static/
 overrides/app/pages/cart/index.jsx
+overrides/app/components/search/index.jsx
 
 # Local dev env files (see .env.example)
 .env

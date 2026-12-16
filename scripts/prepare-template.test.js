@@ -3,7 +3,7 @@
 /* eslint-disable @typescript-eslint/no-var-requires */
 const fs = require('node:fs')
 const path = require('node:path')
-const {cartSource} = require('./prepare-template')
+const {patchedSource} = require('./prepare-template')
 
 const root = path.resolve(__dirname, '..')
 const manifest = require.resolve('@salesforce/retail-react-app/package.json')
@@ -14,14 +14,28 @@ const original = read(template, cart)
 const version = require(manifest).version
 
 test('the cart workaround is limited to the reviewed template and quantity handler', () => {
-    const result = cartSource(version, original)
+    const result = patchedSource('cart', version, original)
     expect(result).toBe(read(root, 'overrides/' + cart))
     expect(result).toContain('resolveChange?.(false)')
     expect(result).toContain('resolveChange?.(true)')
-    expect(() => cartSource('0.0.0', original)).toThrow(/Review the cart/)
+    expect(() => patchedSource('cart', '0.0.0', original)).toThrow(/Review the cart/)
     expect(() =>
-        cartSource(version, original.replace('debounce(async (quantity, product)', 'changed'))
+        patchedSource(
+            'cart',
+            version,
+            original.replace('debounce(async (quantity, product)', 'changed')
+        )
     ).toThrow(/Review the cart/)
+})
+
+test('the search fix requires the reviewed template and popover implementation', () => {
+    const file = 'app/components/search/index.jsx'
+    const source = read(template, file)
+    expect(patchedSource('search', version, source)).toBe(read(root, 'overrides/' + file))
+    expect(() => patchedSource('search', '0.0.0', source)).toThrow(/Review the search/)
+    expect(() =>
+        patchedSource('search', version, source.replace('document.activeElement.id', 'changed'))
+    ).toThrow(/Review the search/)
 })
 
 test('inherits both entries, static files, and the page runtime stylesheet', () => {

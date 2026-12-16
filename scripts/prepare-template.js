@@ -8,25 +8,30 @@ const {applyPatch} = require('diff')
 const ROOT = path.resolve(__dirname, '..')
 const MANIFEST = require.resolve('@salesforce/retail-react-app/package.json')
 const TEMPLATE = path.dirname(MANIFEST)
-const CART = 'app/pages/cart/index.jsx'
-const PATCH = path.join(ROOT, 'patches/cart-quantity.patch')
+const PATCHES = {
+    cart: {file: 'app/pages/cart/index.jsx', patch: 'cart-quantity.patch'},
+    search: {file: 'app/components/search/index.jsx', patch: 'search-focus.patch'}
+}
 const REVIEWED_TEMPLATE = '11.0.0'
 
-function cartSource(version, source) {
+function patchedSource(name, version, source) {
+    const file = path.join(ROOT, 'patches', PATCHES[name].patch)
     const patched =
-        version === REVIEWED_TEMPLATE && applyPatch(source, fs.readFileSync(PATCH, 'utf8'))
+        version === REVIEWED_TEMPLATE && applyPatch(source, fs.readFileSync(file, 'utf8'))
     if (!patched || patched === source) {
-        throw new Error('Review the cart quantity fix against the installed Retail React App')
+        throw new Error(`Review the ${name} patch against the installed Retail React App`)
     }
     return patched
 }
 
 function prepare() {
-    const source = fs.readFileSync(path.join(TEMPLATE, CART), 'utf8')
-    const cart = cartSource(require(MANIFEST).version, source)
-    const output = path.join(ROOT, 'overrides', CART)
-    fs.mkdirSync(path.dirname(output), {recursive: true})
-    fs.writeFileSync(output, cart)
+    for (const [name, {file}] of Object.entries(PATCHES)) {
+        const source = fs.readFileSync(path.join(TEMPLATE, file), 'utf8')
+        const patched = patchedSource(name, require(MANIFEST).version, source)
+        const output = path.join(ROOT, 'overrides', file)
+        fs.mkdirSync(path.dirname(output), {recursive: true})
+        fs.writeFileSync(output, patched)
+    }
     // PWA Kit discovers client and service worker entries only in the local checkout
     fs.copyFileSync(path.join(TEMPLATE, 'app/main.jsx'), path.join(ROOT, 'overrides/app/main.jsx'))
     fs.mkdirSync(path.join(ROOT, 'worker'), {recursive: true})
@@ -57,4 +62,4 @@ function prepare() {
 
 if (require.main === module) prepare()
 
-module.exports = {cartSource}
+module.exports = {patchedSource}
