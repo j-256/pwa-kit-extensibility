@@ -28,14 +28,16 @@
     "overridesDir": "overrides"
   },
   "devDependencies": {
+    "glob": "file:tools/glob-compat",
     "@salesforce/retail-react-app": "11.0.0",
     "diff": "9.0.0",
     "dotenv": "18.0.10",
     "dotenv-expand": "1000.0.0",
     "proxy-agent": "8.0.3",
-    "playwright": "1.65.1"
+    "playwright": "1.66.0"
   },
   "overrides": {
+    "glob@7": "$glob",
     "@lhci/cli": {
       ".": "0.15.1",
       "proxy-agent": "6.5.0"
