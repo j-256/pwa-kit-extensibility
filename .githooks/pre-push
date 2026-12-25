@@ -1,0 +1,18 @@
+#!/bin/bash
+# Validators read this checkout, so verify that it represents every outgoing tree
+publish=false
+while read -r local_ref local_oid _remote_ref _remote_oid; do
+    if [ "$local_ref" = "(delete)" ]; then
+        continue
+    fi
+    if ! git diff --quiet --no-ext-diff "$local_oid" --; then
+        printf 'pre-push: run from a clean checkout matching %s so validators see the outgoing files\n' "$local_ref" >&2
+        exit 1
+    fi
+    publish=true
+done
+if [ "$publish" = false ]; then
+    exit 0
+fi
+node scripts/check-public-identifiers.js || exit $?
+exec node scripts/preflight.js

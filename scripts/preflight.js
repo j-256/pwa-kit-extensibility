@@ -15,17 +15,28 @@ function fail(code, message) {
     throw Object.assign(new Error(message), {exitCode: code})
 }
 
+function configuredChecker() {
+    if (process.env.PWA_KIT_PREFLIGHT !== undefined) return process.env.PWA_KIT_PREFLIGHT
+    if (!fs.existsSync(path.join(ROOT, '.git'))) return undefined
+
+    const result = spawnSync('git', ['config', '--local', '--get', 'pwaKit.preflight'], {
+        cwd: ROOT,
+        encoding: 'utf8'
+    })
+    if (result.status === 1 && !result.stderr) return undefined
+    if (result.status !== 0) fail(EXIT.RUNTIME, 'could not read repository preflight configuration')
+    return result.stdout.replace(/\n$/, '')
+}
+
 function runPreflight(uploads = []) {
     const label = 'storefront and cartridges'
     const args = ['all', '--project-root', ROOT]
     for (const {cartridge, source} of uploads) {
         args.push('--cartridge', cartridge, '--source', source)
     }
-    const executable = process.env.PWA_KIT_PREFLIGHT
+    const executable = configuredChecker()
     if (executable === undefined) {
-        process.stderr.write(
-            `deployment: preflight skipped for ${label} (PWA_KIT_PREFLIGHT is unset)\n`
-        )
+        process.stderr.write(`deployment: preflight skipped for ${label} (no checker configured)\n`)
         return
     }
     if (!executable.trim() || !path.isAbsolute(executable)) {

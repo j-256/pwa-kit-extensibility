@@ -48,9 +48,13 @@ Uploading files alone leaves metadata, site cartridge paths, and notification se
 
 ## Optional preflight
 
-Set `PWA_KIT_PREFLIGHT` to the absolute path of a read-only executable. The [preflight script](../scripts/preflight.js) runs it once from the project root with `all --project-root <path>` to check the storefront and both cartridges. `push` and `push-map` check before building. Cartridge uploads and dry runs append one `--cartridge <name> --source <path>` pair per selection. Selection limits the upload only.
+No validator is required for a new clone. To enable a read-only validator for this checkout and its worktrees, run `git config --local pwaKit.preflight /absolute/path/to/validator`. An explicit `PWA_KIT_PREFLIGHT` environment value takes precedence. Run `node scripts/preflight.js` to check the configuration without publishing.
 
-An unset variable skips the check. An empty or relative path returns 2, and an unavailable executable returns 3. A nonzero exit blocks publication and preserves the status. Signal termination returns 1. Diagnostics and checker output go to stderr to preserve dry-run JSON. Help, standalone builds, and direct CLI calls skip the check.
+To run the same check before Git pushes, inspect `git config --show-origin --get core.hooksPath` and `git rev-parse --git-path hooks`. If no other hooks need preserving, run `git config --local core.hooksPath .githooks`. Otherwise integrate the [pre-push hook](../.githooks/pre-push) into the existing hook directory. Push from a checkout whose tracked files match the outgoing tree. The hook checks once per push and skips deletions. It also checks public identifiers independently of the optional validator. A failing check blocks the push.
+
+The [preflight script](../scripts/preflight.js) runs it once from the project root with `all --project-root <path>` to check the storefront and both cartridges. `push` and `push-map` check before building. Cartridge uploads and dry runs append one `--cartridge <name> --source <path>` pair per selection. Selection limits the upload only.
+
+With neither setting, the optional check reports a skip. An empty or relative path returns 2, and an unavailable executable returns 3. A nonzero exit blocks publication and preserves the status. Signal termination returns 1. Diagnostics and checker output go to stderr to preserve dry-run JSON. Help, standalone builds, and direct CLI calls skip the check.
 
 ## Managed Runtime
 

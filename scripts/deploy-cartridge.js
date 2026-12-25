@@ -39,12 +39,13 @@ Options:
 
 Preflight:
   PWA_KIT_PREFLIGHT optionally names an absolute executable path.
+  If unset in a Git checkout, the local pwaKit.preflight setting applies.
   Before a dry run or upload, the checker runs once from the project root
   with all --project-root <path> and one --cartridge <name> --source <path>
   pair per upload. It checks the storefront and both cartridges.
   Its stdout/stderr go to stderr so dry-run JSON stays valid. Nonzero statuses
   block upload and are preserved; signals return 1; unavailable checkers return 3.
-  Stderr reports preflight start, success, or skipped when the variable is unset.
+  Stderr reports preflight start, success, or skipped when unconfigured.
   Help never invokes the preflight.
 
 Authentication:
