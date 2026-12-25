@@ -489,7 +489,7 @@ test.each([[], ['--dry-run']])('reports an unconfigured preflight distinctly: %j
     const result = run(['-v', 'reviewed', ...mode])
     expect(result.status).toBe(0)
     expect(result.stderr).toContain(
-        'preflight skipped for storefront and cartridges (PWA_KIT_PREFLIGHT is unset)'
+        'preflight skipped for storefront and cartridges (no checker configured)'
     )
     expect(result.stderr).not.toContain('running preflight')
     expect(result.stderr).not.toContain('preflight passed')
