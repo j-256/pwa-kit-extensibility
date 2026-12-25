@@ -33,4 +33,4 @@ Clear site data for `http://localhost:3000` in the browser's developer tools and
 
 ## Verification
 
-The [application CI workflow](../.github/workflows/ci.yml) tests and builds on Node 24 for pull requests and pushes to `main`, excluding Markdown-only changes. Before a release or a change to the supported Node range, run the workflow manually with `compatibility` enabled to include Node 22.9.0. Both jobs use `npm ci`. The [public documentation check](../.github/workflows/public-docs.yml) also covers documentation-only changes.
+The [application CI workflow](../.github/workflows/ci.yml) tests and builds on Node 24 for pull requests and pushes to `main`, excluding Markdown-only changes. Before a release or a change to the supported Node range, run the workflow manually with `compatibility` enabled to include Node 22.12.0. Both jobs use `npm ci`. The [public documentation check](../.github/workflows/public-docs.yml) also covers documentation-only changes.

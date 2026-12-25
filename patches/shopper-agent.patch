@@ -1,0 +1,8 @@
+--- a/app/components/shopper-agent/index.jsx
++++ b/app/components/shopper-agent/index.jsx
+@@ -71,5 +71,4 @@
+             hostname.endsWith('.salesforce.com') ||
+             hostname.endsWith('.salesforce-scrt.com') ||
+-            hostname.endsWith('pc-rnd.salesforce-scrt.com') ||
+             hostname.endsWith('.pc-rnd.site.com') ||
+             hostname.endsWith('.my.site.com')

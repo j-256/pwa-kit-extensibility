@@ -10,7 +10,12 @@ const MANIFEST = require.resolve('@salesforce/retail-react-app/package.json')
 const TEMPLATE = path.dirname(MANIFEST)
 const PATCHES = {
     cart: {file: 'app/pages/cart/index.jsx', patch: 'cart-quantity.patch'},
-    search: {file: 'app/components/search/index.jsx', patch: 'search-focus.patch'}
+    search: {file: 'app/components/search/index.jsx', patch: 'search-focus.patch'},
+    delivery: {
+        file: 'app/components/delivery-estimate/index.jsx',
+        patch: 'delivery-estimate.patch'
+    },
+    agent: {file: 'app/components/shopper-agent/index.jsx', patch: 'shopper-agent.patch'}
 }
 const REVIEWED_TEMPLATE = '11.0.0'
 

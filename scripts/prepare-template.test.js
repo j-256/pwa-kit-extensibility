@@ -63,3 +63,25 @@ test('includes each template locale and gives local catalogs precedence', () => 
         expect(read(root, '.generated/' + catalog)).toBe(read(source, catalog))
     }
 })
+
+test.each([
+    [
+        'delivery',
+        'delivery-estimate',
+        "secure ? ['Secure']",
+        "secure || window.location.hostname !== 'localhost' ? ['Secure']"
+    ],
+    [
+        'agent',
+        'shopper-agent',
+        "            hostname.endsWith('pc-rnd.salesforce-scrt.com') ||\n",
+        ''
+    ]
+])('limits the %s patch to its reviewed security change', (name, component, before, after) => {
+    const file = `app/components/${component}/index.jsx`
+    const source = read(template, file)
+    expect(source).toContain(before)
+    expect(read(root, 'overrides/' + file)).toBe(source.replace(before, after))
+    expect(() => patchedSource(name, '0.0.0', source)).toThrow(/Review/)
+    expect(() => patchedSource(name, version, source.replace(before, after))).toThrow(/Review/)
+})

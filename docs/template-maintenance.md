@@ -11,7 +11,7 @@ Preparation copies template catalogs to `.generated/translations/`, then replace
 ## When upgrading
 
 1. Compare [server rendering](../overrides/app/ssr.js) and the [app provider](../overrides/app/components/_app-config/index.jsx) with their upstream counterparts. Review the [routes](../overrides/app/routes.jsx) against the new route list and `getDynamicRoutes`. Check the sitemap redirect from `/sitemap.xml` to `/sitemap_index.xml`, the `ocapi` proxy for Active Data, and the settings that disable shared maintenance pages and multiship.
-2. Review each patch against the new template source. Preparation rejects an unreviewed version, a failed patch, or a patch that leaves the source unchanged. Update the reviewed version in the script only after checking both behaviors below.
+2. Review each patch against the new template source. Preparation rejects an unreviewed version, a failed patch, or a patch that leaves the source unchanged. Update the reviewed version in the script only after checking each behavior below.
 3. Run `npm ci` with the updated lockfile. Check [preparation tests](../scripts/prepare-template.test.js), run the [development checks](../README.md#development-and-testing), and verify the affected flows in the browser.
 4. Run `npm run test:max-file-size` to build and compare main and vendor bundles with the budgets in the manifest. These budgets reflect the Retail React App 11 baseline. Investigate growth before increasing them.
 
@@ -19,6 +19,10 @@ Preparation copies template catalogs to `.generated/translations/`, then replace
 
 - [The cart patch](../patches/cart-quantity.patch) generates `overrides/app/pages/cart/index.jsx`. Reject a quantity update and confirm the previous value stays visible. Confirm a successful update reports success only after the basket mutation completes. Once upstream handles both cases, remove the patch, its preparation step, and the custom cart route.
 - [The search patch](../patches/search-focus.patch) generates `overrides/app/components/search/index.jsx`. Submit a search while suggestions are pending. Late suggestions should stay closed until focus returns to the field. On mobile, check that the idle panel shows saved terms. Remove the patch and its preparation step when the template handles these cases.
+- [The delivery estimate patch](../patches/delivery-estimate.patch) requires the Secure attribute on the delivery destination cookie outside localhost. Remove it when upstream enforces that restriction and still supports local HTTP development.
+- [The shopper agent patch](../patches/shopper-agent.patch) removes a redundant hostname suffix check. Retire it when upstream validates the script host using the domain boundary.
+
+When retiring a patch, remove its preparation entry, generated file, ignore rule, and patch-specific tests together.
 
 ## Dependency overrides
 

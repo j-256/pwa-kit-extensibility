@@ -1,0 +1,9 @@
+--- a/app/components/delivery-estimate/index.jsx
++++ b/app/components/delivery-estimate/index.jsx
+@@ -70,5 +70,5 @@
+         'Path=/',
+         `Max-Age=${DELIVERY_DESTINATION_COOKIE_MAX_AGE}`,
+-        ...(secure ? ['Secure'] : []),
++        ...(secure || window.location.hostname !== 'localhost' ? ['Secure'] : []),
+         `SameSite=${sameSite}`,
+         ...(sameSite?.toLowerCase() === 'none' ? ['Partitioned'] : [])

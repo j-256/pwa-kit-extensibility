@@ -13,13 +13,13 @@ When a shopper changes a quantity, the cart waits for the basket update before r
 | Authentication and rendering | The [app provider](overrides/app/components/_app-config/index.jsx) and [server](overrides/app/ssr.js) configure shopper login and server-side rendering. |
 | Search suggestions | The [search patch](patches/search-focus.patch) keeps late suggestions from reopening the panel after submission. |
 
-Installation, startup, and builds run [template preparation](scripts/prepare-template.js). Edit tracked overrides and patches directly. Preparation replaces the generated cart, search component, client and worker entries, and template assets. See [template maintenance](docs/template-maintenance.md) for upgrade checks and patch removal.
+Installation, startup, and builds run [template preparation](scripts/prepare-template.js). Edit tracked overrides and patches directly. Preparation replaces the generated cart, search, delivery estimate, and shopper agent components along with the client and worker entries and template assets. See [template maintenance](docs/template-maintenance.md) for upgrade checks and patch removal.
 
 [View the storefront with the demo catalog](docs/screenshots/cover.png) · [Reproduce the preview](docs/screenshots/README.md)
 
 ## Getting started
 
-Use Node 24 ([`.nvmrc`](.nvmrc)) and npm 11.19. For Node 22, the [minimum supported version](package.json) is 22.9.0.
+Use Node 24 ([`.nvmrc`](.nvmrc)) and npm 11.19. For Node 22, the [minimum supported version](package.json) is 22.12.0.
 
 ```sh
 nvm install
