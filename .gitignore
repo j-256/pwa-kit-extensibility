@@ -8,6 +8,8 @@ overrides/app/main.jsx
 overrides/app/static/
 overrides/app/pages/cart/index.jsx
 overrides/app/components/search/index.jsx
+overrides/app/components/delivery-estimate/index.jsx
+overrides/app/components/shopper-agent/index.jsx
 
 # Local dev env files (see .env.example)
 .env

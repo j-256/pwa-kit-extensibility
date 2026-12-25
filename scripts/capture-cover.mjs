@@ -13,7 +13,7 @@ const output = join(root, 'docs/screenshots/cover.png')
 const staged = join(root, 'docs/screenshots/cover.tmp.png')
 const args = process.argv.slice(2)
 if (args.includes('-h') || args.includes('--help')) {
-    console.log('Usage: node scripts/capture-cover.mjs\n\nBuild and capture the actual Womens category using the upstream public RefArch\ndemo catalog. Writes docs/screenshots/cover.png. Requires Node 22.9+ or 24,\nnpm ci, npx playwright install chromium, network access to the public demo,\nand free localhost port 3000. Private .env overlays and SLAS secrets are not used.\nDEPLOY_TARGET, NODE_ENV, HMR, and the SLAS secret are set internally for capture.\nExit status: 0 success, 1 capture failure, 2 usage error, 3 missing dependency.')
+    console.log('Usage: node scripts/capture-cover.mjs\n\nBuild and capture the actual Womens category using the upstream public RefArch\ndemo catalog. Writes docs/screenshots/cover.png. Requires Node 22.12+ or 24,\nnpm ci, npx playwright install chromium, network access to the public demo,\nand free localhost port 3000. Private .env overlays and SLAS secrets are not used.\nDEPLOY_TARGET, NODE_ENV, HMR, and the SLAS secret are set internally for capture.\nExit status: 0 success, 1 capture failure, 2 usage error, 3 missing dependency.')
     process.exit(0)
 }
 if (args.length) {
