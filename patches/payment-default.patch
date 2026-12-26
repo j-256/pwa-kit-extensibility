@@ -1,0 +1,9 @@
+--- a/app/pages/account/payments.jsx
++++ b/app/pages/account/payments.jsx
+@@ -408,5 +408,5 @@
+                                         >
+                                             <FormattedMessage
+-                                                defaultMessage="Make default"
++                                                defaultMessage="Set as default"
+                                                 id="account.payments.checkbox.make_default"
+                                             />

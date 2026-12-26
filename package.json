@@ -171,7 +171,7 @@
     "test:max-file-size": "npm run build && bundlesize",
     "compile-translations": "npm run prepare:template && node ./node_modules/@salesforce/retail-react-app/scripts/translations/compile-folder.js .generated/translations",
     "compile-translations:pseudo": "node ./node_modules/@salesforce/retail-react-app/scripts/translations/compile-pseudo.js translations/en-US.json",
-    "extract-default-translations": "node ./node_modules/@salesforce/retail-react-app/scripts/translations/extract-default-messages.js en-US en-GB",
+    "extract-default-translations": "node scripts/extract-translations.js",
     "capture:cover": "node scripts/capture-cover.mjs",
     "deploy:cartridge": "node scripts/deploy-cartridge.js"
   },
