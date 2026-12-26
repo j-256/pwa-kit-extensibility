@@ -6,20 +6,29 @@ import {createServer} from 'node:net'
 import {join} from 'node:path'
 import {setTimeout as delay} from 'node:timers/promises'
 import {fileURLToPath} from 'node:url'
+import {parseArgs} from 'node:util'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const origin = 'http://localhost:3000'
-const output = join(root, 'docs/screenshots/cover.png')
-const staged = join(root, 'docs/screenshots/cover.tmp.png')
-const args = process.argv.slice(2)
-if (args.includes('-h') || args.includes('--help')) {
-    console.log('Usage: node scripts/capture-cover.mjs\n\nBuild and capture the actual Womens category using the upstream public RefArch\ndemo catalog. Writes docs/screenshots/cover.png. Requires Node 22.12+ or 24,\nnpm ci, npx playwright install chromium, network access to the public demo,\nand free localhost port 3000. Private .env overlays and SLAS secrets are not used.\nDEPLOY_TARGET, NODE_ENV, HMR, and the SLAS secret are set internally for capture.\nExit status: 0 success, 1 capture failure, 2 usage error, 3 missing dependency.')
-    process.exit(0)
-}
-if (args.length) {
+let options
+try {
+    options = parseArgs({
+        options: {
+            help: {type: 'boolean', short: 'h'},
+            review: {type: 'boolean', short: 'r'}
+        }
+    }).values
+} catch {
     console.error('capture-cover: unexpected argument; see --help')
     process.exit(2)
 }
+if (options.help) {
+    console.log('Usage: node scripts/capture-cover.mjs [options]\n\nBuild and capture the actual Womens category using the upstream public RefArch\ndemo catalog. Writes docs/screenshots/cover.png. Requires Node 22.12+ or 24,\nnpm ci, npx playwright install chromium, network access to the public demo,\nand free localhost port 3000. Private .env overlays and SLAS secrets are not used.\nDEPLOY_TARGET, NODE_ENV, HMR, and the SLAS secret are set internally for capture.\nOptions:\n  -r, --review  Write .generated/cover.png instead of the tracked PNG\n  -h, --help    Show this help and exit\n\nExit status: 0 success, 1 capture failure, 2 usage error, 3 missing dependency.')
+    process.exit(0)
+}
+const directory = join(root, options.review ? '.generated' : 'docs/screenshots')
+const output = join(directory, 'cover.png')
+const staged = join(directory, `cover.${process.pid}.tmp.png`)
 const {chromium} = await import('playwright').catch((error) => {
     console.error(`capture-cover: run npm ci first: ${error.message}`)
     process.exit(3)
@@ -76,7 +85,7 @@ try {
     await page.evaluate(() => document.fonts.ready)
     assert.deepEqual(errors, [])
     await page.mouse.move(1439, 999)
-    await mkdir(join(root, 'docs/screenshots'), {recursive: true})
+    await mkdir(directory, {recursive: true})
     await writeFile(staged, await page.screenshot({animations: 'disabled'}))
     await rename(staged, output)
     console.log(`Captured public reference catalog: ${output}`)
