@@ -1,0 +1,9 @@
+--- a/app/components/product-view/index.jsx
++++ b/app/components/product-view/index.jsx
+@@ -874,5 +874,5 @@
+                                         <label htmlFor="quantity">
+                                             {intl.formatMessage({
+-                                                defaultMessage: 'Quantity:',
++                                                defaultMessage: 'Quantity',
+                                                 id: 'product_view.label.quantity'
+                                             })}

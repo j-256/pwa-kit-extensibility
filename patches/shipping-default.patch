@@ -1,0 +1,9 @@
+--- a/app/pages/checkout/partials/shipping-address.jsx
++++ b/app/pages/checkout/partials/shipping-address.jsx
+@@ -56,5 +56,5 @@
+ })
+ const deliverToMultipleAddressesLabel = defineMessage({
+-    defaultMessage: 'Ship to Multiple Addresses',
++    defaultMessage: 'Ship to multiple addresses',
+     id: 'shipping_address.action.ship_to_multiple_addresses'
+ })

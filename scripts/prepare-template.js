@@ -9,6 +9,11 @@ const ROOT = path.resolve(__dirname, '..')
 const MANIFEST = require.resolve('@salesforce/retail-react-app/package.json')
 const TEMPLATE = path.dirname(MANIFEST)
 const PATCHES = {
+    quantity: {file: 'app/components/product-view/index.jsx', patch: 'quantity-default.patch'},
+    shipping: {
+        file: 'app/pages/checkout/partials/shipping-address.jsx',
+        patch: 'shipping-default.patch'
+    },
     cart: {file: 'app/pages/cart/index.jsx', patch: 'cart-quantity.patch'},
     search: {file: 'app/components/search/index.jsx', patch: 'search-focus.patch'},
     delivery: {

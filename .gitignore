@@ -7,6 +7,8 @@ worker/main.js
 overrides/app/main.jsx
 overrides/app/static/
 overrides/app/pages/cart/index.jsx
+overrides/app/components/product-view/index.jsx
+overrides/app/pages/checkout/partials/shipping-address.jsx
 overrides/app/components/search/index.jsx
 overrides/app/components/delivery-estimate/index.jsx
 overrides/app/components/shopper-agent/index.jsx
