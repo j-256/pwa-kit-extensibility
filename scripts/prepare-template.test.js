@@ -85,3 +85,21 @@ test.each([
     expect(() => patchedSource(name, '0.0.0', source)).toThrow(/Review/)
     expect(() => patchedSource(name, version, source.replace(before, after))).toThrow(/Review/)
 })
+
+test.each([
+    ['payment', 'app/pages/account/payments.jsx', '="Make default"', '="Set as default"'],
+    ['quantity', 'app/components/product-view/index.jsx', "'Quantity:'", "'Quantity'"],
+    [
+        'shipping',
+        'app/pages/checkout/partials/shipping-address.jsx',
+        "'Ship to Multiple Addresses'",
+        "'Ship to multiple addresses'"
+    ]
+])('aligns only the shared %s default for extraction', (name, file, before, after) => {
+    const source = read(template, file)
+    expect(source).toContain(before)
+    const expected = source.replace(before, after)
+    expect(read(root, 'overrides/' + file)).toBe(expected)
+    expect(() => patchedSource(name, version, expected)).toThrow(/Review/)
+    expect(() => patchedSource(name, '0.0.0', source)).toThrow(/Review/)
+})
